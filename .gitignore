@@ -14,7 +14,7 @@ dist/
 .vscode/
 final_v2_backup/
 # Frontend
-docs/
+docs/*
 !docs/openapi.json
 !docs/duckdb_schema.md
 ui/web/node_modules/
