@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Ingestion Dashboard</title>
+<style>
+  body{margin:0;background:#0f1117;color:#cdd3df;font:13px ui-sans-serif,system-ui,sans-serif}
+  header{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid #222}
+  .pill{font-size:10px;padding:2px 8px;border-radius:999px;background:#10331f;color:#46d17f}
+  .pill.bad{background:#3a1414;color:#ff6b6b}
+  main{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
+  .panel{background:#161922;border:1px solid #232838;border-radius:8px;padding:8px 10px}
+  .panel h5{margin:0 0 6px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#7c8598}
+  .kv{display:flex;justify-content:space-between;font-size:11px;padding:2px 0;border-bottom:1px solid #1b1f2b}
+  #tail{grid-column:1/3;max-height:50vh;overflow:auto}
+  .row{display:grid;grid-template-columns:70px 54px 60px 1fr;gap:6px;font-size:11px;padding:2px 0;cursor:pointer;border-bottom:1px solid #1b1f2b}
+  .row:hover{background:#1b2030}
+  #detail{grid-column:1/3;white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:11px;color:#9fb0c8}
+  .k-news{color:#e0b341}.k-quote,.k-bar{color:#5fc9d6}
+</style></head>
+<body>
+<header><b>Ingestion</b> <span id="state" class="pill">connecting…</span>
+  <span style="margin-left:auto" id="rate">— ev/s</span></header>
+<main>
+  <div class="panel"><h5>Feeds</h5><div id="feeds"></div></div>
+  <div class="panel"><h5>Sinks</h5><div id="sinks"></div></div>
+  <div class="panel"><h5>Throughput</h5>
+    <svg id="spark" viewBox="0 0 300 36" preserveAspectRatio="none" style="width:100%;height:34px">
+      <polyline id="sparkline" fill="none" stroke="#46d17f" stroke-width="2" points=""/></svg></div>
+  <div class="panel"><h5>Quality</h5><div id="quality">—</div></div>
+  <div class="panel" id="tail"><h5>Live events</h5><div id="rows"></div></div>
+  <div class="panel" id="detail">Select an event to inspect its payload.</div>
+</main>
+<script>
+const rows = document.getElementById('rows'), detail = document.getElementById('detail');
+const rate = document.getElementById('rate'), spark = document.getElementById('sparkline');
+let stamps = [], history = [];
+// Propagate an API key from the page URL (?api_key=…) to API calls so the
+// dashboard works when the ingestion API has auth enabled. EventSource can't
+// set headers, so the key rides as a query param (the server accepts both).
+const KEY = new URLSearchParams(location.search).get('api_key');
+function api(path){ return KEY ? path + (path.includes('?') ? '&' : '?') + 'api_key=' + encodeURIComponent(KEY) : path; }
+// XSS-safe builders: untrusted values go in via textContent, never innerHTML.
+function cell(cls, text){ const s=document.createElement('span'); if(cls) s.className=cls; s.textContent=text==null?'':String(text); return s; }
+function kvRow(a, b, color){ const d=document.createElement('div'); d.className='kv'; const y=cell('', b); if(color) y.style.color=color; d.append(cell('', a), y); return d; }
+function render(el, items, fn){ el.replaceChildren(...items.map(fn)); }
+async function poll(){
+  try{
+    const [feeds, sinks] = await Promise.all([
+      fetch(api('/feeds')).then(r=>r.json()), fetch(api('/sinks')).then(r=>r.json())]);
+    render(document.getElementById('feeds'), feeds.data||feeds.feeds||[],
+      f=>kvRow(f.name||String(f), f.status||''));
+    render(document.getElementById('sinks'), (sinks.sinks||[]),
+      s=>kvRow(s.name, s.detail||(s.ok?'ok':'down'), s.ok?'#46d17f':'#ff6b6b'));
+  }catch(e){}
+}
+function addRow(ev){
+  const d = document.createElement('div'); d.className='row';
+  d.append(
+    cell('', (ev.ts||'').slice(11,19)),
+    cell('k-'+(ev.kind||''), ev.kind||''),
+    cell('', ev.symbol||''),
+    cell('', ev.summary||''));
+  d.onclick = ()=>{ detail.textContent = JSON.stringify(ev.payload, null, 2); };
+  rows.prepend(d); while(rows.children.length>300) rows.lastChild.remove();
+}
+function tickRate(){
+  const now = Date.now()/1000; stamps = stamps.filter(t=>t>now-5);
+  rate.textContent = (stamps.length/5).toFixed(0)+' ev/s';
+  history.push(stamps.length/5); if(history.length>60) history.shift();
+  const max = Math.max(1,...history);
+  spark.setAttribute('points', history.map((v,i)=>`${i*5},${36-(v/max)*34}`).join(' '));
+}
+fetch(api('/events/recent?n=100')).then(r=>r.json()).then(b=>(b.events||[]).forEach(addRow)).catch(()=>{});
+const es = new EventSource(api('/events/stream'));
+es.onopen = ()=>{ document.getElementById('state').textContent='live'; };
+es.onerror = ()=>{ const s=document.getElementById('state'); s.textContent='reconnecting'; s.className='pill bad'; };
+es.onmessage = e=>{ const ev = JSON.parse(e.data); stamps.push(Date.now()/1000); addRow(ev); };
+poll(); setInterval(poll, 2000); setInterval(tickRate, 1000);
+</script></body></html>

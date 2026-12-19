@@ -1,0 +1,59 @@
+[importlinter]
+exclude_type_checking_imports = True
+root_packages =
+    ingestion
+    bridge
+
+[importlinter:contract:domain-isolation]
+name = domain imports nothing outside stdlib + pydantic
+type = forbidden
+source_modules =
+    ingestion.domain
+forbidden_modules =
+    ingestion.core
+    ingestion.commit
+    ingestion.connectors
+    ingestion.feeds
+    ingestion.sinks
+    ingestion.quality
+    ingestion.services
+    ingestion.api
+    ingestion.config
+    ingestion.factory
+
+[importlinter:contract:core-boundary]
+name = core imports only domain
+type = forbidden
+source_modules =
+    ingestion.core
+forbidden_modules =
+    ingestion.commit
+    ingestion.connectors
+    ingestion.feeds
+    ingestion.sinks
+    ingestion.quality
+    ingestion.services
+    ingestion.api
+    ingestion.config
+    ingestion.factory
+
+# The bridge is a translation layer: it converts ingestion RawEvents into
+# typed TradingLib events, so it MUST be able to import ingestion.domain.
+# Everything else (connectors, sinks, api, factory, services, ...) is off
+# limits. Type-checking-only imports are excluded via the global setting.
+[importlinter:contract:bridge-isolation]
+name = bridge imports only ingestion.domain
+type = forbidden
+source_modules =
+    bridge
+forbidden_modules =
+    ingestion.api
+    ingestion.commit
+    ingestion.config
+    ingestion.connectors
+    ingestion.core
+    ingestion.factory
+    ingestion.feeds
+    ingestion.quality
+    ingestion.services
+    ingestion.sinks

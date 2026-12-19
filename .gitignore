@@ -1,0 +1,53 @@
+.env
+.venv/
+archive/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.import_linter_cache/
+dist/
+/build
+*.egg-info/
+.vscode/
+final_v2_backup/
+# Frontend
+docs/
+!docs/openapi.json
+!docs/duckdb_schema.md
+ui/web/node_modules/
+ui/web/dist/
+dashboard/
+#nodemodules
+docs/archive/
+archive/
+ui/frontend/
+# Data artifacts (do not commit large files)
+data/raw/*.csv
+data/raw/*.parquet
+data/processed/
+data/cache/
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+!data/cache/.gitkeep
+/data
+
+# SQLite WAL (Write-Ahead Logging) files — created automatically by SQLite
+*.db-shm
+*.db-wal
+notebooks/research/*.db
+notebooks/research/*.db-shm
+notebooks/research/*.db-wal
+# OS
+.DS_Store
+# vectorbt/
+# Git worktrees
+.worktrees/
+backups/
+.worktrees/
+working_on/
+agents/TradingAgents/
+# Research pipeline results (per-study output)
+research/results/

@@ -1,0 +1,89 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ingestion"
+version = "0.1.0"
+description = "Correctness-first data ingestion for quant trading"
+requires-python = ">=3.12,<4.0"
+dependencies = [
+    "fastapi>=0.111",
+    "uvicorn[standard]>=0.30",
+    "aiohttp>=3.9",
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "pyyaml>=6",
+    "orjson>=3.10",
+    "structlog>=24.1",
+    "prometheus-client>=0.20",
+    "asyncpg>=0.29",
+    "aiofiles>=24.1",
+    "uv>=0.11.15",
+    "loguru (>=0.7.3,<0.8.0)",
+    "httpx>=0.28.1",
+    "textual>=0.60",
+    "yfinance>=1.4.0",
+    "pytrends>=4.9",
+    "duckdb>=1.5.2",
+    "finnews>=1.1.0",
+    "setuptools>=40,<70",  # FinNews needs pkg_resources; setuptools>=70 dropped it as a top-level module
+]
+
+[project.scripts]
+ingest = "ingestion.__main__:main"
+
+[project.optional-dependencies]
+duckdb = ["duckdb>=1.0"]
+kafka = ["aiokafka>=0.10"]
+tradinglib = []
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.23",
+    "pytest-cov>=5",
+    "httpx>=0.27",
+    "hypothesis>=6",
+    "ruff>=0.6",
+    "mypy>=1.10",
+    "import-linter>=2.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["ingestion", "bridge"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+pythonpath = ["."]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 99
+src = [".", "bridge", "tests"]
+extend-exclude = [".venv", "venv", "build", "dist", "__pycache__", "*.ipynb","docs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "TCH", "RUF"]
+[tool.mypy]
+strict = true
+python_version = "3.12"
+mypy_path = "."
+packages = ["ingestion", "bridge"]
+plugins = ["pydantic.mypy"]
+
+# Third-party libraries that ship no stubs / py.typed marker.
+[[tool.mypy.overrides]]
+module = [
+    "aiokafka.*",
+    "asyncpg.*",
+    "FinNews.*",
+    "pandas.*",
+    "pytrends.*",
+    "yaml.*",
+    "yfinance.*",
+]
+ignore_missing_imports = true
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true

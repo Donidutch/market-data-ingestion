@@ -1,0 +1,22 @@
+checkpoint_store:
+  type: local_json
+  root: ./runtime/checkpoints/rest_polling
+
+connector:
+  type: rest
+  source: market_vendor
+  name: latest_trades_to_kafka
+  url: https://api.vendor.example/v1/latest-trades
+  method: GET
+  params:
+    symbols: AAPL,MSFT
+  mode: polling
+  poll_interval_seconds: 2.0
+  pagination_mode: since_timestamp
+  since_param: since
+  timestamp_response_field: max_timestamp
+
+sinks:
+  - type: kafka
+    bootstrap_servers: localhost:9092
+    topic: raw.market.vendor

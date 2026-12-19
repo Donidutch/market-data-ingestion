@@ -1,0 +1,74 @@
+ingestion:
+  state_dir: "./data"
+
+  feeds:
+    # --- Alpaca WebSocket feeds (require ALPACA_API_KEY / ALPACA_SECRET_KEY) ---
+    - name: alpaca-bars
+      type: alpaca_bars_ws
+      symbols: [AAPL]
+      api_key: "${ALPACA_API_KEY}"
+      secret_key: "${ALPACA_SECRET_KEY}"
+
+    - name: alpaca-quotes
+      type: alpaca_quotes_ws
+      symbols: [AAPL]
+      api_key: "${ALPACA_API_KEY}"
+      secret_key: "${ALPACA_SECRET_KEY}"
+
+    - name: alpaca-news
+      type: alpaca_news_ws
+      symbols: [AAPL]       # use ["*"] for all symbols
+      api_key: "${ALPACA_API_KEY}"
+      secret_key: "${ALPACA_SECRET_KEY}"
+
+    # --- Yahoo Finance feeds (no auth required) ---
+    - name: yahoo-quotes-ws
+      type: yahoo_quotes_ws
+      symbols: [AAPL, BTC-USD, ETH-USD]
+
+    - name: yahoo-quotes-rest
+      type: yahoo_quotes_rest
+      symbols: [AAPL, BTC-USD, ETH-USD]
+      poll_interval_seconds: 30
+
+    - name: yahoo-news
+      type: yahoo_news_rest
+      symbols: [AAPL]
+      poll_interval_seconds: 300
+
+    - name: yahoo-fundamentals
+      type: yahoo_fundamentals_rest
+      symbols: [AAPL, MSFT, TSLA]
+      poll_interval_seconds: 3600        # fundamentals change slowly
+
+    # --- Alt data feeds ---
+    - name: earnings-calendar
+      type: earnings_rest
+      symbols: []                        # empty = all symbols
+      poll_interval_seconds: 3600
+
+    - name: transcripts
+      type: transcript_rest
+      symbols: [AAPL, MSFT, TSLA]
+      api_key: "${ALPHAVANTAGE_API_KEY}" # use "demo" for rate-limited free tier
+      poll_interval_seconds: 3600
+
+  sinks:
+    postgres:
+      enabled: false
+    duckdb:
+      enabled: true
+      path: "./data/market.duckdb"
+    kafka:
+      enabled: false
+
+  quality:
+    freshness_threshold_s: 60
+    schema_drift_action: warn
+    outlier_sigma: 4.0
+
+  api:
+    port: 8001
+    log_level: info
+    api_key: "secret"              # omit to disable auth
+

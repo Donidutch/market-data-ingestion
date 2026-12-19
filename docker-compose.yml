@@ -1,0 +1,32 @@
+# Alt Data Ingestion Service — Phase 2
+#
+#   docker compose up ingestion
+#
+# Required env (via .env or shell):
+#   FINNHUB_API_KEY   — free tier at finnhub.io (60 calls/min)
+# Optional env:
+#   SEC_CONTACT_EMAIL — contact email for SEC EDGAR User-Agent
+#   POSTGRES_DSN      — enables the postgres sink (disabled by default)
+
+services:
+  ingestion:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ingestion-alt-data:latest
+    ports:
+      - "8001:8001"
+    environment:
+      FINNHUB_API_KEY: "${FINNHUB_API_KEY:-}"
+      SEC_CONTACT_EMAIL: "${SEC_CONTACT_EMAIL:-}"
+      POSTGRES_DSN: "${POSTGRES_DSN:-}"
+    volumes:
+      - ./data:/app/data
+      - ./configs:/app/configs:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8001/health').status==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s

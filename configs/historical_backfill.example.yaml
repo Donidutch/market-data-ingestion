@@ -1,0 +1,27 @@
+checkpoint_store:
+  type: local_json
+  root: ./runtime/checkpoints/historical
+
+connector:
+  type: historical_rest
+  source: historical_vendor
+  name: aapl_daily_candle_backfill
+  url: https://api.vendor.example/v1/historical-candles
+  headers:
+    Authorization: Bearer ${VENDOR_API_TOKEN:-demo-token}
+  params:
+    interval: 1d
+    adjusted: true
+  symbol: AAPL
+  start_date: 2015-01-01
+  end_date: 2026-05-04
+  chunk_days: 7
+  requests_per_second: 2.0
+  retry_attempts: 5
+  symbol_param: symbol
+  start_param: start
+  end_param: end
+
+sinks:
+  - type: local_raw_archive
+    root: ./runtime/raw_archive

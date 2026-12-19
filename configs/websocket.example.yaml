@@ -1,0 +1,22 @@
+checkpoint_store:
+  type: local_json
+  root: ./runtime/checkpoints
+
+connector:
+  type: websocket
+  source: example_ws_vendor
+  name: crypto_trades_ws
+  url: wss://stream.vendor.example/marketdata
+  headers:
+    Authorization: Bearer CHANGE_ME
+  subscribe_messages:
+    - op: subscribe
+      channel: trades
+      symbols: [BTC-USD, ETH-USD]
+  heartbeat_timeout_seconds: 30.0
+  sequence_field: sequence
+  sequence_scope_field: symbol
+
+sinks:
+  - type: local_raw_archive
+    root: ./runtime/raw_archive

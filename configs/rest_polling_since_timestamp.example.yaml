@@ -1,0 +1,28 @@
+checkpoint_store:
+  type: local_json
+  root: ./runtime/checkpoints/rest_polling
+
+connector:
+  type: rest
+  source: market_vendor
+  name: latest_trades_since_timestamp
+  url: https://api.vendor.example/v1/latest-trades
+  method: GET
+  headers:
+    Authorization: Bearer ${VENDOR_API_TOKEN:-demo-token}
+  params:
+    symbols: AAPL,MSFT
+  mode: polling
+  poll_interval_seconds: 2.0
+  timeout_seconds: 15.0
+  retry_attempts: 5
+  requests_per_second: 5.0
+  pagination_mode: since_timestamp
+  since_param: since
+  timestamp_response_field: max_timestamp
+
+sinks:
+  - type: local_raw_archive
+    root: ./runtime/raw_archive
+  - type: jsonl
+    path: ./runtime/events/rest_polling.jsonl

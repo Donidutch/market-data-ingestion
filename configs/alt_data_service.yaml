@@ -1,0 +1,150 @@
+# Alt Data Service configuration — Phase 2
+# Runs SEC EDGAR, Finnhub, Reddit, StockTwits + backlog feeds (congress,
+# patents, job postings, app rankings, shipping) continuously.
+#
+# Usage:
+#   ingest serve --config configs/alt_data_service.yaml
+#   docker compose up ingestion
+#
+# Active feeds need NO API keys (Yahoo filings, FinNews news, NASDAQ earnings,
+# Reddit, StockTwits). Finnhub and direct SEC EDGAR are retired.
+#
+# Optional env vars (only for the deprioritized feeds at the bottom):
+#   SEC_CONTACT_EMAIL  — contact email for SEC User-Agent (fair-access policy)
+#   PATENTSVIEW_API_KEY — free key at patentsview.org (X-Api-Key header)
+#   ADZUNA_APP_ID / ADZUNA_APP_KEY — free tier at developer.adzuna.com
+#   SENSORTOWER_AUTH_TOKEN — paid; app-store rankings
+#   MARINETRAFFIC_API_KEY  — paid; AIS vessel positions
+#
+# TODO(env/keys+IP): live ingestion needs real credentials AND a
+#   non-datacenter / allow-listed egress IP. From a cloud/datacenter IP:
+#     - Finnhub returns HTTP 401 without FINNHUB_API_KEY
+#     - SEC EDGAR + Reddit return HTTP 403 (anti-bot on datacenter ranges)
+#   All are handled gracefully (logged, skipped). Run from an allow-listed
+#   host (or via a residential proxy) and set the keys above to ingest data.
+
+ingestion:
+  state_dir: "./data"
+
+  feeds:
+    # SEC filings via Yahoo Finance — replaces SEC EDGAR (EDGAR 403s from
+    # datacenter IPs); Yahoo proxies the same filing metadata. No key.
+    - name: yahoo_filings
+      type: yahoo_filings_rest
+      symbols: [AAPL, MSFT, NVDA, AMZN, GOOGL, META, TSLA, AMD, AVGO, CRM]
+      poll_interval_seconds: 3600
+      max_filings: 15
+
+    # Company news via FinNews (Yahoo source) — replaces Finnhub news. No key.
+    - name: yahoo_news
+      type: finnews_rest
+      source: yahoo
+      symbols: [AAPL, MSFT, NVDA, AMZN, GOOGL, META, TSLA, AMD, AVGO, CRM]
+      poll_interval_seconds: 900
+
+    # Earnings calendar (NASDAQ) — replaces Finnhub earnings. No key.
+    - name: earnings
+      type: earnings_rest
+      symbols: [AAPL, MSFT, NVDA, AMZN, GOOGL, META, TSLA, AMD, AVGO, CRM]
+      poll_interval_seconds: 21600
+
+    # Reddit — r/wallstreetbets, r/stocks sentiment
+    - name: reddit_sentiment
+      type: reddit_sentiment_rest
+      symbols: [AAPL, MSFT, NVDA, AMZN, GOOGL, META, TSLA, AMD, GME, AMC]
+      poll_interval_seconds: 900
+      subreddits: [wallstreetbets, stocks, investing, options]
+
+    # StockTwits — trending + message sentiment
+    - name: stocktwits
+      type: stocktwits_rest
+      symbols: [AAPL, MSFT, NVDA, AMZN, GOOGL, META, TSLA, AMD]
+      poll_interval_seconds: 900
+      include_trending: true
+      max_messages: 30
+
+    # Broad market news via FinNews — CNBC, MarketWatch, WSJ. No key.
+    # Re-enabled 2026-06-24: feeds confirmed live via FinNews library.
+    - name: cnbc_news
+      type: finnews_rest
+      source: cnbc
+      poll_interval_seconds: 1800
+
+    - name: marketwatch_news
+      type: finnews_rest
+      source: marketwatch
+      poll_interval_seconds: 1800
+
+    - name: wsj_news
+      type: finnews_rest
+      source: wsj
+      poll_interval_seconds: 3600
+
+    # Yahoo screener — top movers and sector leaders. No key.
+    - name: yahoo_screener
+      type: yahoo_screener_rest
+      poll_interval_seconds: 3600
+
+    # ----------------------------------------------------------------------
+    # DEPRIORITIZED — obscure / paid alt-data sources. Code is registered and
+    # ready, but NOT run by default (last priority per project direction).
+    # Uncomment + provide the listed credentials to enable. Finnhub and the
+    # direct SEC EDGAR feed are intentionally retired (paid key / 403s).
+    # ----------------------------------------------------------------------
+    # - name: congress_trades        # House/Senate Stock Watcher (free, no key)
+    #   type: congress_trades_rest
+    #   symbols: [AAPL, MSFT, NVDA, AMZN, GOOGL, META, TSLA, AMD, AVGO, CRM]
+    #   poll_interval_seconds: 21600
+    #   chambers: [house, senate]
+    #   max_records: 200
+    # - name: patents                # PatentsView (free PATENTSVIEW_API_KEY)
+    #   type: patents_rest
+    #   poll_interval_seconds: 86400
+    #   api_key: "${PATENTSVIEW_API_KEY:-}"
+    #   assignee_map: {AAPL: "Apple Inc.", NVDA: "Nvidia Corporation"}
+    # - name: job_postings           # Adzuna (free ADZUNA_APP_ID/ADZUNA_APP_KEY)
+    #   type: job_postings_rest
+    #   poll_interval_seconds: 43200
+    #   app_id: "${ADZUNA_APP_ID:-}"
+    #   app_key: "${ADZUNA_APP_KEY:-}"
+    #   country: us
+    #   company_map: {AAPL: "Apple", NVDA: "NVIDIA"}
+    # - name: app_rankings           # Sensor Tower (paid SENSORTOWER_AUTH_TOKEN)
+    #   type: app_rankings_rest
+    #   poll_interval_seconds: 86400
+    #   auth_token: "${SENSORTOWER_AUTH_TOKEN:-}"
+    #   platform: ios
+    #   app_map: {ABNB: "401626263", UBER: "368677368"}
+    # - name: shipping               # MarineTraffic AIS (paid MARINETRAFFIC_API_KEY)
+    #   type: shipping_rest
+    #   poll_interval_seconds: 3600
+    #   api_key: "${MARINETRAFFIC_API_KEY:-}"
+    #   mmsi_map: {XOM: "538007696", CVX: "636019825"}
+
+  sinks:
+    duckdb:
+      enabled: true
+      path: "${MARKET_DUCKDB_PATH:-./data/market.duckdb}"
+      batch_size: 100
+
+    redis:
+      enabled: false
+      url: "${REDIS_URL:-redis://localhost:6379/0}"
+      stream_prefix: "ingestion"
+      maxlen: 10000
+      batch_size: 50
+
+    postgres:
+      enabled: false
+      dsn: "${POSTGRES_DSN:-}"
+      batch_size: 50
+      flush_interval_s: 10
+
+  quality:
+    freshness_threshold_s: 1800
+    schema_drift_action: "warn"
+    outlier_sigma: 4.0
+
+  api:
+    port: 8001
+    log_level: "info"

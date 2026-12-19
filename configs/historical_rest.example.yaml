@@ -1,0 +1,20 @@
+checkpoint_store:
+  type: local_json
+  root: ./runtime/checkpoints
+
+connector:
+  type: historical_rest
+  source: example_historical_vendor
+  name: aapl_daily_bars_backfill
+  url: https://api.vendor.example/v1/historical-bars
+  symbol: AAPL
+  start_date: 2015-01-01
+  end_date: 2026-05-04
+  chunk_days: 7
+  requests_per_second: 1.0
+  headers:
+    Authorization: Bearer CHANGE_ME
+
+sinks:
+  - type: local_raw_archive
+    root: ./runtime/raw_archive

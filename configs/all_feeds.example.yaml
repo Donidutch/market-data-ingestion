@@ -1,0 +1,123 @@
+ingestion:
+  state_dir: "./data"
+
+  # Full template of currently registered feed types in ingestion.feeds.registry.
+  # Use this as a menu and enable only what you need.
+  feeds:
+    - name: alpaca-bars
+      type: alpaca_bars_ws
+      symbols: [FAKEPACA]
+      paper: true
+      api_key: "${ALPACA_API_KEY}"
+      secret_key: "${ALPACA_SECRET_KEY}"
+
+    - name: alpaca-news
+      type: alpaca_news_ws
+      symbols: [FAKEPACA]
+      paper: true
+      api_key: "${ALPACA_API_KEY}"
+      secret_key: "${ALPACA_SECRET_KEY}"
+
+    - name: alpaca-quotes
+      type: alpaca_quotes_ws
+      symbols: [FAKEPACA]
+      paper: true
+      api_key: "${ALPACA_API_KEY}"
+      secret_key: "${ALPACA_SECRET_KEY}"
+
+    - name: alpaca-bars-historical
+      type: alpaca_bars_historical
+      symbols: [AAPL, MSFT]
+      interval: 1Day
+      start: "2026-01-01T00:00:00Z"
+      end: "2026-05-01T00:00:00Z"
+      paper: true
+      api_key: "${ALPACA_API_KEY}"
+      secret_key: "${ALPACA_SECRET_KEY}"
+
+    - name: yahoo-bars-historical
+      type: yahoo_bars_historical
+      symbols: [AAPL, MSFT, SPY]
+      interval: "1d"
+      range: "1mo"
+      # prepost: true
+
+    - name: yahoo-quotes-rest
+      type: yahoo_quotes_rest
+      symbols: [AAPL, MSFT, SPY]
+      poll_interval_s: 15
+
+    - name: yahoo-quotes-ws
+      type: yahoo_quotes_ws
+      symbols: [AAPL, MSFT, SPY]
+
+    - name: yahoo-fundamentals
+      type: yahoo_fundamentals_rest
+      symbols: [AAPL, MSFT]
+      poll_interval_s: 3600
+      modules:
+        - summaryDetail
+        - financialData
+        - defaultKeyStatistics
+        - assetProfile
+        - price
+        - earnings
+
+    - name: yahoo-news
+      type: yahoo_news_rest
+      symbols: [AAPL, MSFT, SPY]
+      poll_interval_s: 300
+
+    - name: earnings-calendar
+      type: earnings_rest
+      symbols: [AAPL, MSFT, SPY]
+      days_before: 1
+      poll_interval_s: 21600
+
+    - name: transcripts
+      type: transcript_rest
+      symbols: [AAPL, MSFT]
+      api_key: "${ALPHAVANTAGE_API_KEY}"
+      poll_interval_s: 86400
+
+    # File connectors:
+    # - name: csv-local
+    #   type: csv_local
+    #   path: ./data/sample.csv
+    #
+    # - name: jsonl-local
+    #   type: jsonl_local
+    #   path: ./data/sample.jsonl
+
+    # Generic REST connector (use this for custom trends endpoints).
+    # Native "trends" feed type is not registered yet.
+    # - name: trends-rest
+    #   type: rest
+    #   source: trends
+    #   dataset: search_trends
+    #   symbols: [NVDA, LUNR]
+    #   url: "https://your-trends-api.example.com/query"
+    #   method: GET
+    #   poll_interval_s: 300
+    #   params:
+    #     geo: US
+    #     timeframe: now-7d
+
+  sinks:
+    postgres:
+      enabled: false
+    duckdb:
+      enabled: true
+      path: "./data/market.duckdb"
+      batch_size: 10
+    kafka:
+      enabled: false
+
+  quality:
+    freshness_threshold_s: 600
+    schema_drift_action: warn
+    outlier_sigma: 4.0
+
+  api:
+    port: 8001
+    log_level: info

@@ -1,0 +1,37 @@
+ingestion:
+  state_dir: "./data"
+
+  feeds:
+    - name: btc-price
+      type: rest
+      source: coingecko
+      dataset: btc_usd
+      symbols: [BTC-USD]
+      url: https://api.coingecko.com/api/v3/simple/price
+      method: GET
+      params:
+        ids: bitcoin
+        vs_currencies: usd
+        include_24hr_change: "true"
+        include_last_updated_at: "true"
+      poll_interval_seconds: 30
+      requests_per_second: 1.0
+      pagination_mode: none
+
+  sinks:
+    postgres:
+      enabled: false
+    duckdb:
+      enabled: true
+      path: "./data/market.duckdb"
+    kafka:
+      enabled: false
+
+  quality:
+    freshness_threshold_s: 600
+    schema_drift_action: warn
+    outlier_sigma: 4.0
+
+  api:
+    port: 8002
+    log_level: info

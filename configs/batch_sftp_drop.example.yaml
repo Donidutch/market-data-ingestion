@@ -1,0 +1,20 @@
+checkpoint_store:
+  type: local_json
+  root: ./runtime/checkpoints/batch
+
+connector:
+  type: batch_file
+  source: vendor_sftp_drop
+  name: daily_equity_prices_file_drop
+  directory: ./examples/incoming
+  glob_pattern: "*.csv"
+  recursive: false
+  content_type: text/csv
+  remember_processed_files: true
+  min_file_size_bytes: 1
+
+sinks:
+  - type: local_raw_archive
+    root: ./runtime/raw_archive
+  - type: jsonl
+    path: ./runtime/events/batch.jsonl

@@ -1,0 +1,19 @@
+checkpoint_store:
+  type: local_json
+  root: ./runtime/checkpoints
+
+connector:
+  type: batch_file
+  source: example_sftp_vendor
+  name: daily_prices_batch
+  directory: ./examples/incoming
+  glob_pattern: "*.csv"
+  recursive: false
+  content_type: text/csv
+  remember_processed_files: true
+
+sinks:
+  - type: local_raw_archive
+    root: ./runtime/raw_archive
+  - type: jsonl
+    path: ./runtime/raw_events.jsonl

@@ -1,0 +1,26 @@
+checkpoint_store:
+  type: local_json
+  root: ./runtime/checkpoints/rest_cursor
+
+connector:
+  type: rest
+  source: market_vendor
+  name: cursor_paginated_trades_backfill
+  url: https://api.vendor.example/v1/trades
+  method: GET
+  headers:
+    Authorization: Bearer ${VENDOR_API_TOKEN:-demo-token}
+  params:
+    symbols: AAPL,MSFT
+  mode: backfill
+  timeout_seconds: 30.0
+  retry_attempts: 5
+  requests_per_second: 10.0
+  pagination_mode: cursor
+  cursor_param: cursor
+  cursor_response_field: next_cursor
+  max_pages_per_poll: 100
+
+sinks:
+  - type: local_raw_archive
+    root: ./runtime/raw_archive

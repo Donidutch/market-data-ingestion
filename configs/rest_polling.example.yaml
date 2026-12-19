@@ -1,0 +1,28 @@
+checkpoint_store:
+  type: local_json
+  root: ./runtime/checkpoints
+
+connector:
+  type: rest
+  source: example_rest_vendor
+  name: latest_trades_poller
+  url: https://data.alpaca.markets/v2/stocks/bars?symbols=AAPL&timeframe=1Min&limit=1000&adjustment=raw&feed=sip&sort=asc
+  method: GET
+  headers:
+    Accept: application/json
+    APCA-API-KEY-ID: ${ALPACA_API_KEY}
+    APCA-API-SECRET-KEY: ${ALPACA_SECRET_KEY}
+  params:
+    symbols: AAPL,MSFT
+    timeframe: 1Min
+  mode: polling
+  poll_interval_seconds: 2.0
+  requests_per_second: 5.0
+  retry_attempts: 5
+  pagination_mode: since_timestamp
+  since_param: since
+  timestamp_response_field: max_timestamp
+
+sinks:
+  - type: local_raw_archive
+    root: ./runtime/raw_archive

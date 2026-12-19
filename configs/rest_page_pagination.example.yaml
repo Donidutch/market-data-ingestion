@@ -1,0 +1,23 @@
+checkpoint_store:
+  type: local_json
+  root: ./runtime/checkpoints/rest_page
+
+connector:
+  type: rest
+  source: market_vendor
+  name: page_paginated_candles_backfill
+  url: https://api.vendor.example/v1/candles
+  method: GET
+  params:
+    symbol: AAPL
+    interval: 1m
+  mode: backfill
+  requests_per_second: 10.0
+  pagination_mode: page
+  page_param: page
+  start_page: 1
+  max_pages_per_poll: 500
+
+sinks:
+  - type: jsonl
+    path: ./runtime/events/rest_page.jsonl

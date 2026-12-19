@@ -1,0 +1,67 @@
+ingestion:
+  state_dir: "./data"
+
+  feeds:
+    - name: yahoo-historical-bars
+      type: yahoo_bars_historical
+      source: yahoo
+      dataset: bars_1d
+      symbols: [AAPL, MSFT,  SPY]
+      interval: "1d"
+      range: "1mo"
+      # start/end (epoch seconds or ISO-8601) override `range` when both set:
+      # start: "2024-01-01T00:00:00Z"
+      # end:   "2024-12-31T23:59:59Z"
+
+    - name: yahoo-quotes-poll
+      type: yahoo_quotes_rest
+      source: yahoo
+      dataset: quotes
+      symbols: [AAPL, MSFT,  SPY]
+      poll_interval_seconds: 15
+
+    - name: yahoo-quotes-ws
+      type: yahoo_quotes_ws
+      source: yahoo
+      dataset: quotes_ws
+      symbols: [AAPL, MSFT,  SPY]
+
+    - name: yahoo-fundamentals
+      type: yahoo_fundamentals_rest
+      source: yahoo
+      dataset: fundamentals
+      symbols: [AAPL, MSFT]
+      poll_interval_seconds: 3600
+      modules:
+        - summaryDetail
+        - financialData
+        - defaultKeyStatistics
+        - assetProfile
+        - price
+        - earnings
+
+    - name: yahoo-news
+      type: yahoo_news_rest
+      source: yahoo
+      dataset: news
+      symbols: [AAPL, MSFT,  SPY]
+      poll_interval_seconds: 300
+
+  sinks:
+    postgres:
+      enabled: false
+    duckdb:
+      enabled: true
+      path: "./data/market.duckdb"
+      batch_size: 10
+    kafka:
+      enabled: false
+
+  quality:
+    freshness_threshold_s: 600
+    schema_drift_action: warn
+    outlier_sigma: 4.0
+
+  api:
+    port: 8001
+    log_level: info

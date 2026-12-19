@@ -1,0 +1,12 @@
+connector:
+  type: yahoo_news_rest
+  name: universe-news
+  source: yahoo
+  dataset: news
+  symbols: [NVDA, AMD, MSFT, IONQ, RGTI, QBTS, BBAI, LUNR, ASTS]
+  poll_interval_seconds: 300
+
+http_notify:
+  gateway_url: "http://localhost:8000"
+  api_key: ""        # set to your QUANTAPP_API_KEY value
+  timeout: 5.0
